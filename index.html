@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WePink Santa Cruz — Gestão do Quiosque</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --pk:#D4537E;--pk-light:#FBEAF0;--pk-mid:#ED93B1;--pk-dark:#72243E;--pk-deep:#4B1528;
+  --bg:#fff;--bg2:#FDF6F9;--bg3:#F8EEF3;
+  --border:rgba(212,83,126,0.15);--border2:rgba(212,83,126,0.28);
+  --text:#2C1A22;--text2:#8A6070;--text3:#B9909A;
+  --green:#27ae60;--green-bg:#eafaf1;
+  --amber:#e67e22;--amber-bg:#fef9e7;
+  --red:#c0392b;--red-bg:#fce4ec;
+  --radius:14px;--rsm:8px;
+  --shadow:0 2px 12px rgba(212,83,126,0.09);
+  --shadow-md:0 4px 24px rgba(212,83,126,0.14);
+}
+html,body{min-height:100vh;font-family:'DM Sans',sans-serif;background:var(--bg2);color:var(--text)}
+#loading-screen{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:999;transition:opacity .4s}
+#loading-screen .logo-big{width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk-dark));display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:26px;color:#fff;margin-bottom:16px;box-shadow:var(--shadow-md)}
+#loading-screen.hidden{opacity:0;pointer-events:none}
+#auth-screen{position:fixed;inset:0;background:var(--bg2);display:flex;align-items:center;justify-content:center;z-index:998}
+.auth-card{background:var(--bg);border-radius:var(--radius);padding:36px 32px;width:340px;max-width:95vw;border:1px solid var(--border);box-shadow:var(--shadow-md);text-align:center}
+.auth-logo{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk-dark));display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:22px;color:#fff;margin:0 auto 14px}
+.auth-card h2{font-family:'DM Serif Display',serif;font-size:22px;font-weight:400;color:var(--pk-dark);margin-bottom:4px}
+.auth-card p{font-size:13px;color:var(--text2);margin-bottom:18px}
+.auth-card input{width:100%;padding:10px 14px;border:1px solid var(--border2);border-radius:var(--rsm);font-size:14px;margin-bottom:10px;background:var(--bg);color:var(--text);font-family:inherit}
+.auth-card input:focus{outline:none;border-color:var(--pk)}
+#auth-error{color:var(--red);font-size:12px;margin-top:6px;min-height:16px}
+#app{display:flex;min-height:100vh}
+.sidebar{width:224px;min-height:100vh;background:var(--bg);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;box-shadow:var(--shadow);flex-shrink:0;overflow-y:auto}
+.sidebar-logo{padding:22px 20px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.logo-circle{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--pk),var(--pk-dark));display:flex;align-items:center;justify-content:center;font-family:'DM Serif Display',serif;font-size:14px;color:#fff;flex-shrink:0}
+.logo-text strong{display:block;font-size:14px;font-weight:600;color:var(--pk-dark)}
+.logo-text span{font-size:11px;color:var(--text2)}
+.sidebar-nav{flex:1;padding:14px 12px;display:flex;flex-direction:column;gap:3px}
+.nav-sep{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;padding:10px 12px 4px;font-weight:600}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--rsm);cursor:pointer;font-size:13px;color:var(--text2);border:none;background:none;width:100%;text-align:left;transition:all .15s;font-family:inherit}
+.nav-item:hover{background:var(--pk-light);color:var(--pk-dark)}
+.nav-item.active{background:var(--pk-light);color:var(--pk);font-weight:600}
+.nav-item .ni{font-size:15px;width:20px;text-align:center;flex-shrink:0}
+.nav-item.locked{opacity:.35;cursor:not-allowed;pointer-events:none}
+.sidebar-footer{padding:14px 12px;border-top:1px solid var(--border)}
+#sync-status{font-size:11px;font-weight:500;margin-bottom:4px}
+#user-info{font-size:11px;color:var(--text2);margin-bottom:8px;line-height:1.6}
+.role-badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;margin-top:2px}
+.role-admin{background:#e8f5e9;color:#1b5e20}.role-gerente{background:#e3f2fd;color:#0d47a1}.role-func{background:var(--pk-light);color:var(--pk-dark)}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.topbar{background:var(--bg);border-bottom:1px solid var(--border);padding:16px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.topbar h2{font-family:'DM Serif Display',serif;font-size:22px;color:var(--pk-dark);font-weight:400}
+.content{padding:28px;flex:1}
+.btn{padding:8px 18px;border-radius:var(--rsm);font-size:13px;font-weight:500;cursor:pointer;border:1px solid var(--pk);background:var(--pk);color:#fff;transition:opacity .15s;font-family:inherit}
+.btn:hover{opacity:.85}
+.btn.outline{background:var(--bg);color:var(--pk)}
+.btn.sm{padding:5px 12px;font-size:12px}
+.btn.danger{background:var(--red);border-color:var(--red)}
+.btn.green{background:var(--green);border-color:var(--green)}
+.toolbar{display:flex;align-items:center;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+.toolbar select,.toolbar input[type=text]{padding:7px 12px;border:1px solid var(--border2);border-radius:var(--rsm);font-size:13px;background:var(--bg);color:var(--text);font-family:inherit;cursor:pointer}
+.toolbar select:focus,.toolbar input:focus{outline:none;border-color:var(--pk)}
+.metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.metric-card{background:var(--bg);border-radius:var(--radius);padding:16px 18px;border:1px solid var(--border);box-shadow:var(--shadow)}
+.mc-label{font-size:11px;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.mc-val{font-size:26px;font-weight:600;color:var(--pk-dark);line-height:1}
+.mc-sub{font-size:11px;color:var(--text3);margin-top:4px}
+.calendar-wrap{background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cal-head{padding:10px 4px;text-align:center;font-size:11px;font-weight:600;color:var(--text2);background:var(--bg3);text-transform:uppercase;letter-spacing:.4px}
+.cal-day{min-height:72px;padding:6px;border:.5px solid var(--border);cursor:pointer;background:var(--bg);transition:background .1s}
+.cal-day:hover{background:var(--pk-light)}
+.cal-day.empty{background:var(--bg2);cursor:default}.cal-day.empty:hover{background:var(--bg2)}
+.cal-day.today{background:var(--pk-light)}.cal-day.today .day-num{color:var(--pk);font-weight:700}
+.day-num{font-size:12px;color:var(--text2);margin-bottom:4px}
+.shift-pill{display:block;font-size:10px;font-weight:700;padding:3px 6px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill-M{background:#e91e63;color:#fff}.pill-T{background:#2e7d32;color:#fff}
+.pill-F{background:#7b1fa2;color:#fff}.pill-O{background:#e65100;color:#fff}.pill-N{background:#1565c0;color:#fff}
+.legenda{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.leg-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.leg-dot{width:12px;height:12px;border-radius:3px}
+.table-wrap{background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{padding:10px 12px;text-align:left;font-size:11px;font-weight:600;color:var(--text2);background:var(--bg3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.4px}
+.data-table td{padding:8px 12px;border-bottom:.5px solid var(--border);vertical-align:middle}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:var(--pk-light)}
+.data-table input[type=time],.data-table input[type=text]{border:1px solid var(--border2);border-radius:6px;padding:4px 7px;font-size:12px;background:var(--bg);color:var(--text);font-family:inherit;width:84px}
+.data-table input:focus{outline:none;border-color:var(--pk)}
+.data-table input[readonly]{background:var(--bg2);color:var(--text2);cursor:default;border-color:transparent}
+.badge{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-ok{background:var(--green-bg);color:#2e7d32}.badge-falta{background:var(--red-bg);color:#c62828}.badge-extra{background:var(--amber-bg);color:#e65100}
+.metas-header{background:linear-gradient(135deg,var(--pk-deep),var(--pk-dark));border-radius:var(--radius);padding:22px 24px;margin-bottom:20px;color:#fff;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.metas-header h3{font-family:'DM Serif Display',serif;font-size:20px;font-weight:400}
+.metas-header p{font-size:13px;opacity:.8;margin-top:2px}
+.meta-val .big{font-size:28px;font-weight:600}.meta-val .sub{font-size:12px;opacity:.75}
+.meta-card{background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:12px}
+.meta-card-header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.meta-avatar{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--pk-mid),var(--pk));display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex-shrink:0}
+.meta-card-info strong{display:block;font-size:14px;font-weight:600}
+.meta-card-info span{font-size:12px;color:var(--text2)}
+.meta-progress-labels{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:6px}
+.meta-progress-labels .pct{font-weight:600;color:var(--pk-dark)}
+.meta-bar{height:10px;border-radius:5px;background:var(--bg3);overflow:hidden}
+.meta-bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--pk-mid),var(--pk));transition:width .5s}
+.meta-bar-fill.done{background:linear-gradient(90deg,#27ae60,#1e8449)}
+.meta-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.meta-num-item{background:var(--bg2);border-radius:var(--rsm);padding:10px 12px;text-align:center}
+.mn-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.mn-val{font-size:16px;font-weight:600;color:var(--text)}
+.mn-val.green{color:var(--green)}.mn-val.red{color:var(--red)}
+.func-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.func-card{background:var(--bg);border-radius:var(--radius);border:1px solid var(--border);padding:16px 18px;box-shadow:var(--shadow);display:flex;align-items:center;gap:14px}
+.func-avatar{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--pk-mid),var(--pk));display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;font-weight:600;flex-shrink:0}
+.func-info strong{display:block;font-size:14px;font-weight:600}
+.func-info span{font-size:11px;color:var(--text2)}
+.func-btns{display:flex;gap:6px;margin-left:auto}
+.icon-btn{width:28px;height:28px;border-radius:6px;border:1px solid var(--border2);background:var(--bg2);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:background .1s}
+.icon-btn:hover{background:var(--pk-light)}
+.prog-bar{height:6px;border-radius:3px;background:var(--border);overflow:hidden;margin-top:3px}
+.prog-fill{height:100%;border-radius:3px;background:var(--pk)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(75,21,40,.35);z-index:200;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg);border-radius:var(--radius);padding:24px;width:360px;max-width:95vw;border:1px solid var(--border);box-shadow:var(--shadow-md);animation:min .2s ease;max-height:90vh;overflow-y:auto}
+@keyframes min{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+.modal h3{font-family:'DM Serif Display',serif;font-size:18px;font-weight:400;color:var(--pk-dark);margin-bottom:14px}
+.modal label{font-size:12px;color:var(--text2);display:block;margin-bottom:4px;margin-top:10px}
+.modal select,.modal input[type=text],.modal input[type=number],.modal input[type=email],.modal input[type=password]{width:100%;padding:9px 12px;border:1px solid var(--border2);border-radius:var(--rsm);font-size:13px;background:var(--bg);color:var(--text);font-family:inherit}
+.modal select:focus,.modal input:focus{outline:none;border-color:var(--pk)}
+.modal-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--pk-dark);color:#fff;padding:10px 18px;border-radius:var(--rsm);font-size:13px;z-index:500;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none}
+#toast.show{opacity:1;transform:none}
+@media(max-width:640px){.sidebar{display:none}.content{padding:16px}.topbar{padding:12px 16px}}
+</style>
+</head>
+<body>
+
+<div id="loading-screen"><div class="logo-big">WP</div><p>Carregando WePink Santa Cruz...</p></div>
+
+<div id="auth-screen" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">WP</div>
+    <h2>WePink Santa Cruz</h2>
+    <p>Gestão do Quiosque</p>
+    <input type="email" id="auth-email" placeholder="E-mail">
+    <input type="password" id="auth-pass" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="btn" style="width:100%;padding:11px;font-size:14px" onclick="doLogin()">Entrar</button>
+    <div id="auth-error"></div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-circle">WP</div>
+      <div class="logo-text"><strong>WePink</strong><span>Santa Cruz</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <button class="nav-item active" id="nav-escala"    onclick="setView('escala',this)"><span class="ni">📅</span>Escala Mensal</button>
+      <button class="nav-item"        id="nav-ponto"     onclick="setView('ponto',this)"><span class="ni">🕐</span>Folha de Ponto</button>
+      <button class="nav-item"        id="nav-metas"     onclick="setView('metas',this)"><span class="ni">🎯</span>Metas</button>
+      <button class="nav-item"        id="nav-relatorio" onclick="setView('relatorio',this)"><span class="ni">📊</span>Relatório</button>
+      <div class="nav-sep">Administração</div>
+      <button class="nav-item"        id="nav-config"    onclick="setView('config',this)"><span class="ni">👥</span>Funcionárias</button>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sync-status" style="color:var(--green)">● Conectado</div>
+      <div id="user-info"></div>
+      <button class="btn outline sm" style="width:100%" onclick="doLogout()">Sair</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h2 id="view-title">Escala Mensal</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm" id="btn-export" onclick="exportPDF()">📄 Exportar PDF</button>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ESCALA -->
+      <div id="view-escala" class="vsec">
+        <div class="toolbar">
+          <select id="sel-mes" onchange="renderCalendar()"></select>
+          <select id="sel-ano" onchange="renderCalendar()"></select>
+        </div>
+        <div class="legenda">
+          <div class="leg-item"><div class="leg-dot" style="background:#e91e63"></div>Manhã</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#2e7d32"></div>Tarde</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#7b1fa2"></div>Folga</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#e65100"></div>Extra</div>
+          <div class="leg-item"><div class="leg-dot" style="background:#1565c0"></div>Noite</div>
+        </div>
+        <div class="calendar-wrap">
+          <div class="cal-grid">
+            <div class="cal-head">Dom</div><div class="cal-head">Seg</div><div class="cal-head">Ter</div>
+            <div class="cal-head">Qua</div><div class="cal-head">Qui</div><div class="cal-head">Sex</div><div class="cal-head">Sáb</div>
+          </div>
+          <div class="cal-grid" id="calendar-body"></div>
+        </div>
+      </div>
+
+      <!-- PONTO -->
+      <div id="view-ponto" class="vsec" style="display:none">
+        <div class="toolbar">
+          <select id="sel-func-ponto" onchange="renderPonto()"></select>
+          <select id="sel-mes-ponto"  onchange="renderPonto()"></select>
+          <select id="sel-ano-ponto"  onchange="renderPonto()"></select>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Data</th><th>Dia</th><th>Entrada</th><th>Saída</th><th>Intervalo</th><th>Horas</th><th>Situação</th><th>Obs</th></tr></thead>
+            <tbody id="ponto-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- METAS -->
+      <div id="view-metas" class="vsec" style="display:none">
+        <div class="toolbar">
+          <select id="sel-mes-metas" onchange="renderMetas()"></select>
+          <select id="sel-ano-metas" onchange="renderMetas()"></select>
+          <button class="btn sm" id="btn-def-metas" onclick="openModalMeta()" style="display:none">⚙ Definir Metas</button>
+        </div>
+        <div id="metas-loja-card"></div>
+        <div id="metas-body"></div>
+      </div>
+
+      <!-- RELATÓRIO -->
+      <div id="view-relatorio" class="vsec" style="display:none">
+        <div class="toolbar">
+          <select id="sel-mes-rel" onchange="renderRelatorio()"></select>
+          <select id="sel-ano-rel" onchange="renderRelatorio()"></select>
+        </div>
+        <div class="metric-grid" id="rel-cards"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Funcionária</th><th>Dias trab.</th><th>Horas totais</th><th>Faltas</th><th>Horas extras</th><th style="min-width:130px">Meta mensal</th></tr></thead>
+            <tbody id="rel-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CONFIG -->
+      <div id="view-config" class="vsec" style="display:none">
+        <div style="margin-bottom:16px">
+          <button class="btn" onclick="openModalFunc()">+ Adicionar funcionária</button>
+        </div>
+        <div class="func-grid" id="func-grid"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal Escala -->
+<div class="modal-bg" id="modal-escala">
+  <div class="modal">
+    <h3 id="modal-esc-title">Editar turno</h3>
+    <label>Funcionária</label><select id="m-func"></select>
+    <label>Turno</label>
+    <select id="m-turno">
+      <option value="M">🌅 Manhã</option><option value="T">☀️ Tarde</option>
+      <option value="F">🌿 Folga</option><option value="O">⚡ Hora Extra</option><option value="N">🌙 Noite</option>
+    </select>
+    <label>Observação</label><input type="text" id="m-obs" placeholder="Opcional">
+    <div class="modal-btns">
+      <button class="btn outline" onclick="closeModal('modal-escala')">Cancelar</button>
+      <button class="btn" onclick="saveEscala()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Funcionária -->
+<div class="modal-bg" id="modal-func">
+  <div class="modal">
+    <h3 id="modal-func-title">Nova funcionária</h3>
+    <label>Nome completo</label><input type="text" id="mf-nome" placeholder="Ex: Ana Paula">
+    <label>E-mail de login</label><input type="email" id="mf-email" placeholder="email@exemplo.com">
+    <label>Cargo</label><input type="text" id="mf-cargo" placeholder="Ex: Vendedora">
+    <label>Perfil de acesso</label>
+    <select id="mf-role">
+      <option value="funcionaria">Funcionária — edita só o próprio ponto e vendas</option>
+      <option value="gerente">Gerente — acessa tudo exceto escala e cadastro</option>
+      <option value="admin">Admin — acesso total</option>
+    </select>
+    <div class="form-row">
+      <div><label>Carga hor./mês (h)</label><input type="number" id="mf-horas" value="176"></div>
+      <div><label>Emoji</label><input type="text" id="mf-cor" placeholder="🌸" maxlength="2"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn outline" onclick="closeModal('modal-func')">Cancelar</button>
+      <button class="btn" onclick="saveFunc()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Definir Metas -->
+<div class="modal-bg" id="modal-meta">
+  <div class="modal">
+    <h3>Definir Metas do Mês</h3>
+    <div class="form-row">
+      <div><label>Mês</label><select id="mm-mes"></select></div>
+      <div><label>Ano</label><select id="mm-ano"></select></div>
+    </div>
+    <label>Meta da loja (R$)</label><input type="number" id="mm-loja" placeholder="Ex: 30000" step="0.01">
+    <div id="mm-funcs-wrap"></div>
+    <div class="modal-btns">
+      <button class="btn outline" onclick="closeModal('modal-meta')">Cancelar</button>
+      <button class="btn" onclick="saveMetas()">Salvar metas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Registrar Venda -->
+<div class="modal-bg" id="modal-venda">
+  <div class="modal">
+    <h3 id="modal-venda-title">Registrar venda</h3>
+    <label>Data (DD/MM)</label><input type="text" id="mv-data" placeholder="Ex: 06/04">
+    <label>Valor vendido (R$)</label><input type="number" id="mv-valor" placeholder="Ex: 850.00" step="0.01">
+    <label>Observação</label><input type="text" id="mv-obs" placeholder="Promoção, evento...">
+    <div class="modal-btns">
+      <button class="btn outline" onclick="closeModal('modal-venda')">Cancelar</button>
+      <button class="btn green" onclick="saveVenda()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script type="module">
+import { initializeApp }
+  from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+import { getFirestore,doc,setDoc,collection,getDocs,deleteDoc }
+  from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+import { getAuth,signInWithEmailAndPassword,signOut,onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+const fbApp=initializeApp({
+  apiKey:"AIzaSyDq-_Wgaw28bjmTLHlagTL0-bBSm3LBYWY",
+  authDomain:"wepink-santa-cruz.firebaseapp.com",
+  projectId:"wepink-santa-cruz",
+  storageBucket:"wepink-santa-cruz.firebasestorage.app",
+  messagingSenderId:"19547295708",
+  appId:"1:19547295708:web:4e58cf93a624442b018919"
+});
+const db=getFirestore(fbApp);
+const auth=getAuth(fbApp);
+
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const DIAS=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const hoje=new Date();
+
+let currentRole=null, currentFuncId=null;
+let funcionarias=[], escala={}, ponto={}, metas={}, vendas={};
+let editDay=null, editFuncId=null, vendaFuncId=null;
+
+// ── helpers ──
+function toast(msg,ok=true){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.background=ok?'var(--pk-dark)':'var(--red)';
+  t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2400);
+}
+function setSS(ok){
+  const el=document.getElementById('sync-status');
+  el.textContent=ok?'● Conectado':'○ Offline';
+  el.style.color=ok?'var(--green)':'var(--red)';
+}
+function fmt(n){return 'R$ '+Number(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pct(v,t){return t>0?Math.min(100,Math.round(v/t*100)):0;}
+function mk(ano,mes){return `${ano}_${mes}`;}
+function vk(fid,ano,mes,dia){return `${fid}_${ano}_${mes}_${dia}`;}
+function pk(fid,ano,mes,dia){return `${fid}_${ano}_${mes}_${dia}`;}
+function ek(ano,mes,dia){return `${ano}_${mes}_${dia}`;}
+function ini(nome){const p=nome.trim().split(' ');return p.length>=2?(p[0][0]+p[p.length-1][0]).toUpperCase():nome.substring(0,2).toUpperCase();}
+function horas(ent,sai,inv){
+  if(!ent||!sai) return 0;
+  const[eh,em]=ent.split(':').map(Number);
+  const[sh,sm]=sai.split(':').map(Number);
+  const[ih,im]=(inv||'01:00').split(':').map(Number);
+  return Math.max(0,((sh*60+sm)-(eh*60+em)-(ih*60+im))/60);
+}
+function roleBadge(r){
+  if(r==='admin') return `<span class="role-badge role-admin">Admin</span>`;
+  if(r==='gerente') return `<span class="role-badge role-gerente">Gerente</span>`;
+  return `<span class="role-badge role-func">Funcionária</span>`;
+}
+
+// ── permissões ──
+// admin   → tudo
+// gerente → ponto:all, metas:def+venda, relatorio, escala:somente leitura
+// func    → ponto:own, metas:venda_own
+function can(a){
+  if(currentRole==='admin') return true;
+  if(currentRole==='gerente') return ['ponto','metas_def','metas_venda','relatorio'].includes(a);
+  if(currentRole==='funcionaria') return ['ponto_own','metas_venda_own'].includes(a);
+  return false;
+}
+
+function applyPerms(){
+  // escala — só admin clica
+  document.getElementById('nav-escala').classList.toggle('locked', currentRole!=='admin');
+  // config — só admin
+  document.getElementById('nav-config').classList.toggle('locked', currentRole!=='admin');
+  // export — admin e gerente
+  document.getElementById('btn-export').style.display=(currentRole==='funcionaria')?'none':'';
+  // botão definir metas
+  document.getElementById('btn-def-metas').style.display=(currentRole==='admin'||currentRole==='gerente')?'':'none';
+  // funcionária vai pro ponto dela por padrão
+  if(currentRole==='funcionaria'){
+    setView('ponto',document.getElementById('nav-ponto'));
+  } else {
+    setView('escala',document.getElementById('nav-escala'));
+  }
+  refreshFuncSelects();
+}
+
+function initSelects(){
+  const mo=MESES.map((m,i)=>`<option value="${i}">${m}</option>`).join('');
+  const ao=[2024,2025,2026,2027].map(y=>`<option value="${y}">${y}</option>`).join('');
+  ['sel-mes','sel-mes-ponto','sel-mes-rel','sel-mes-metas','mm-mes'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=mo;el.value=hoje.getMonth();
+  });
+  ['sel-ano','sel-ano-ponto','sel-ano-rel','sel-ano-metas','mm-ano'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    el.innerHTML=ao;el.value=hoje.getFullYear();
+  });
+  refreshFuncSelects();
+}
+function refreshFuncSelects(){
+  const sel=document.getElementById('sel-func-ponto');
+  if(currentRole==='funcionaria'&&currentFuncId){
+    const f=funcionarias.find(x=>x.id===currentFuncId);
+    sel.innerHTML=f?`<option value="${f.id}">${f.nome}</option>`:'';
+    sel.disabled=true;
+  } else {
+    sel.innerHTML=funcionarias.map(f=>`<option value="${f.id}">${f.nome}</option>`).join('');
+    sel.disabled=false;
+  }
+}
+
+// ── auth ──
+window.doLogin=async function(){
+  const email=document.getElementById('auth-email').value.trim();
+  const pass=document.getElementById('auth-pass').value;
+  document.getElementById('auth-error').textContent='';
+  try{await signInWithEmailAndPassword(auth,email,pass);}
+  catch(e){document.getElementById('auth-error').textContent='E-mail ou senha incorretos.';}
+};
+window.doLogout=async function(){await signOut(auth);};
+
+onAuthStateChanged(auth,async user=>{
+  document.getElementById('loading-screen').classList.add('hidden');
+  if(user){
+    document.getElementById('auth-screen').style.display='none';
+    document.getElementById('app').style.display='flex';
+    await loadAll(user.email);
+    initSelects();
+    applyPerms();
+    renderCalendar();
+  } else {
+    document.getElementById('auth-screen').style.display='flex';
+    document.getElementById('app').style.display='none';
+    currentRole=null;currentFuncId=null;
+  }
+});
+
+async function loadAll(email){
+  try{
+    const snap=await getDocs(collection(db,'funcionarias'));
+    funcionarias=[];
+    snap.forEach(d=>funcionarias.push({id:d.id,...d.data()}));
+    if(!funcionarias.length){
+      const seeds=[
+        {nome:'Ana Paula',cargo:'Vendedora',horas:176,cor:'🌸',email:'',role:'funcionaria'},
+        {nome:'Bruna Lima',cargo:'Vendedora',horas:176,cor:'🌺',email:'',role:'funcionaria'},
+        {nome:'Carla Souza',cargo:'Caixa',horas:176,cor:'🌼',email:'',role:'funcionaria'},
+        {nome:'Diana Melo',cargo:'Estoquista',horas:176,cor:'💐',email:'',role:'funcionaria'},
+      ];
+      for(const s of seeds){const r=doc(collection(db,'funcionarias'));await setDoc(r,s);funcionarias.push({id:r.id,...s});}
+    }
+    const matched=funcionarias.find(f=>f.email&&f.email.toLowerCase()===email.toLowerCase());
+    if(matched){currentRole=matched.role||'funcionaria';currentFuncId=matched.id;}
+    else{currentRole='admin';currentFuncId=null;}
+
+    document.getElementById('user-info').innerHTML=`${email}<br>${roleBadge(currentRole)}`;
+
+    const es=await getDocs(collection(db,'escala'));
+    escala={};es.forEach(d=>{escala[d.id]=d.data().turnos||[];});
+    const po=await getDocs(collection(db,'ponto'));
+    ponto={};po.forEach(d=>{ponto[d.id]=d.data();});
+    const me=await getDocs(collection(db,'metas'));
+    metas={};me.forEach(d=>{metas[d.id]=d.data();});
+    const ve=await getDocs(collection(db,'vendas'));
+    vendas={};ve.forEach(d=>{vendas[d.id]=d.data();});
+    setSS(true);
+  }catch(e){console.error(e);setSS(false);}
+}
+
+// ── views ──
+const VT={escala:'Escala Mensal',ponto:'Folha de Ponto',metas:'Metas',relatorio:'Relatório de Horas',config:'Funcionárias'};
+window.setView=function(name,el){
+  document.querySelectorAll('.vsec').forEach(v=>v.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+name).style.display='block';
+  if(el)el.classList.add('active');
+  document.getElementById('view-title').textContent=VT[name];
+  if(name==='ponto')    renderPonto();
+  if(name==='relatorio')renderRelatorio();
+  if(name==='metas')    renderMetas();
+  if(name==='config')   renderFuncionarias();
+};
+
+// ── calendar ──
+window.renderCalendar=function(){
+  const mes=parseInt(document.getElementById('sel-mes').value);
+  const ano=parseInt(document.getElementById('sel-ano').value);
+  const first=new Date(ano,mes,1).getDay();
+  const dias=new Date(ano,mes+1,0).getDate();
+  let html='';
+  for(let i=0;i<first;i++)html+='<div class="cal-day empty"></div>';
+  for(let d=1;d<=dias;d++){
+    const isH=d===hoje.getDate()&&mes===hoje.getMonth()&&ano===hoje.getFullYear();
+    const key=ek(ano,mes,d);
+    const turnos=escala[key]||[];
+    const tn={M:'Manhã',T:'Tarde',F:'Folga',O:'H. Extra',N:'Noite'};
+    const pills=turnos.map(t=>`<span class="shift-pill pill-${t.turno}">${t.nome.split(' ')[0]}: ${tn[t.turno]||t.turno}</span>`).join('');
+    const click=currentRole==='admin'?`onclick="openModalEscala(${ano},${mes},${d})"`:''
+    html+=`<div class="cal-day${isH?' today':''}" ${click}><div class="day-num">${d}</div>${pills}</div>`;
+  }
+  document.getElementById('calendar-body').innerHTML=html;
+};
+window.openModalEscala=function(ano,mes,dia){
+  if(currentRole!=='admin') return;
+  editDay={ano,mes,dia};
+  document.getElementById('modal-esc-title').textContent=`${dia} de ${MESES[mes]} de ${ano}`;
+  document.getElementById('m-func').innerHTML=funcionarias.map(f=>`<option value="${f.id}">${f.nome}</option>`).join('');
+  document.getElementById('m-obs').value='';
+  document.getElementById('modal-escala').classList.add('open');
+};
+window.saveEscala=async function(){
+  if(!editDay||currentRole!=='admin') return;
+  const{ano,mes,dia}=editDay;
+  const key=ek(ano,mes,dia);
+  const fid=document.getElementById('m-func').value;
+  const func=funcionarias.find(f=>f.id===fid);
+  const turno=document.getElementById('m-turno').value;
+  const obs=document.getElementById('m-obs').value;
+  if(!escala[key])escala[key]=[];
+  const idx=escala[key].findIndex(t=>t.fid===fid);
+  const entry={fid,nome:func.nome,turno,obs};
+  if(idx>=0)escala[key][idx]=entry;else escala[key].push(entry);
+  try{await setDoc(doc(db,'escala',key),{turnos:escala[key]});setSS(true);}catch(e){setSS(false);}
+  closeModal('modal-escala');renderCalendar();toast('Escala salva!');
+};
+
+// ── ponto ──
+window.renderPonto=function(){
+  const sel=document.getElementById('sel-func-ponto');
+  const fid=sel.value; if(!fid) return;
+  const mes=parseInt(document.getElementById('sel-mes-ponto').value);
+  const ano=parseInt(document.getElementById('sel-ano-ponto').value);
+  const dias=new Date(ano,mes+1,0).getDate();
+  const canEdit=(currentRole==='admin'||currentRole==='gerente'||(currentRole==='funcionaria'&&fid===currentFuncId));
+  let rows='';
+  for(let d=1;d<=dias;d++){
+    const ds=new Date(ano,mes,d);
+    const dow=DIAS[ds.getDay()];
+    const key=pk(fid,ano,mes,d);
+    const reg=ponto[key]||{entrada:'',saida:'',intervalo:'01:00',obs:''};
+    const h=horas(reg.entrada,reg.saida,reg.intervalo);
+    const ro=canEdit?'':'readonly';
+    let sit;
+    if(reg.entrada){sit=h>8?'<span class="badge badge-extra">Extra</span>':'<span class="badge badge-ok">OK</span>';}
+    else{sit=ds<hoje&&ds.getDay()!==0?'<span class="badge badge-falta">Falta</span>':'—';}
+    rows+=`<tr>
+      <td>${d}/${mes+1}</td><td>${dow}</td>
+      <td><input type="time" value="${reg.entrada||''}" ${ro} data-key="${key}" data-campo="entrada" onchange="savePF(this)"></td>
+      <td><input type="time" value="${reg.saida||''}"   ${ro} data-key="${key}" data-campo="saida"   onchange="savePF(this)"></td>
+      <td><input type="text" value="${reg.intervalo||'01:00'}" ${ro} data-key="${key}" data-campo="intervalo" style="width:62px" onchange="savePF(this)"></td>
+      <td>${h>0?h.toFixed(1)+'h':'—'}</td>
+      <td>${sit}</td>
+      <td><input type="text" value="${reg.obs||''}" ${ro} data-key="${key}" data-campo="obs" placeholder="—" style="width:96px" onchange="savePF(this)"></td>
+    </tr>`;
+  }
+  document.getElementById('ponto-body').innerHTML=rows;
+};
+window.savePF=async function(el){
+  const fid=document.getElementById('sel-func-ponto').value;
+  if(currentRole==='funcionaria'&&fid!==currentFuncId){toast('Sem permissão.',false);el.value='';return;}
+  const key=el.dataset.key;
+  if(!ponto[key])ponto[key]={entrada:'',saida:'',intervalo:'01:00',obs:''};
+  ponto[key][el.dataset.campo]=el.value;
+  const tr=el.closest('tr');
+  const reg=ponto[key];
+  const h=horas(reg.entrada,reg.saida,reg.intervalo);
+  tr.cells[5].textContent=h>0?h.toFixed(1)+'h':'—';
+  try{await setDoc(doc(db,'ponto',key),reg);setSS(true);toast('Ponto salvo!');}
+  catch(e){setSS(false);toast('Erro.',false);}
+};
+
+// ── metas ──
+window.renderMetas=function(){
+  const mes=parseInt(document.getElementById('sel-mes-metas').value);
+  const ano=parseInt(document.getElementById('sel-ano-metas').value);
+  const key=mk(ano,mes);
+  const md=metas[key]||{loja:0,funcs:{}};
+  const diasNoMes=new Date(ano,mes+1,0).getDate();
+
+  // total loja
+  let lojaV=0;
+  funcionarias.forEach(f=>{
+    for(let d=1;d<=diasNoMes;d++) lojaV+=parseFloat(vendas[vk(f.id,ano,mes,d)]?.valor||0);
+  });
+  const pLoja=pct(lojaV,md.loja);
+  const donaLoja=pLoja>=100;
+
+  document.getElementById('metas-loja-card').innerHTML=`
+    <div class="metas-header">
+      <div>
+        <h3>🏪 Meta da Loja — ${MESES[mes]} ${ano}</h3>
+        <p>Desempenho coletivo do quiosque</p>
+      </div>
+      <div class="meta-val">
+        <div class="big">${fmt(lojaV)}</div>
+        <div class="sub">de ${fmt(md.loja)} &nbsp;·&nbsp; ${pLoja}% ${donaLoja?'✓':''}</div>
+      </div>
+    </div>`;
+
+  let html='';
+  funcionarias.forEach(f=>{
+    const metaF=parseFloat(md.funcs?.[f.id]||0);
+    let vendidoF=0;
+    const hist=[];
+    for(let d=1;d<=diasNoMes;d++){
+      const v=parseFloat(vendas[vk(f.id,ano,mes,d)]?.valor||0);
+      if(v>0) hist.push({d,v,obs:vendas[vk(f.id,ano,mes,d)]?.obs||''});
+      vendidoF+=v;
+    }
+    const p=pct(vendidoF,metaF);
+    const falta=Math.max(0,metaF-vendidoF);
+    const done=p>=100;
+    const isOwn=currentFuncId===f.id;
+    const canV=(currentRole==='admin'||currentRole==='gerente'||isOwn);
+    const histHtml=hist.length?hist.map(h=>`
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);padding:3px 0;border-bottom:.5px solid var(--border)">
+        <span>Dia ${h.d}${h.obs?' — '+h.obs:''}</span>
+        <span style="font-weight:600;color:var(--text)">${fmt(h.v)}</span>
+      </div>`).join(''):'<p style="font-size:12px;color:var(--text3);padding:4px 0">Nenhum registro.</p>';
+    html+=`<div class="meta-card">
+      <div class="meta-card-header">
+        <div class="meta-avatar">${f.cor||ini(f.nome)}</div>
+        <div class="meta-card-info"><strong>${f.nome}</strong><span>${f.cargo}</span></div>
+        ${done?'<span class="badge badge-ok" style="margin-left:auto">✓ Meta batida!</span>':''}
+      </div>
+      <div class="meta-progress-labels">
+        <span>${fmt(vendidoF)} vendidos</span>
+        <span class="pct">${p}%</span>
+      </div>
+      <div class="meta-bar"><div class="meta-bar-fill${done?' done':''}" style="width:${p}%"></div></div>
+      <div class="meta-nums">
+        <div class="meta-num-item"><div class="mn-label">Meta</div><div class="mn-val">${fmt(metaF)}</div></div>
+        <div class="meta-num-item"><div class="mn-label">Vendido</div><div class="mn-val ${done?'green':''}">${fmt(vendidoF)}</div></div>
+        <div class="meta-num-item"><div class="mn-label">Falta</div><div class="mn-val ${falta>0?'red':'green'}">${done?'✓':fmt(falta)}</div></div>
+      </div>
+      <details style="margin-top:12px">
+        <summary style="font-size:12px;color:var(--text2);cursor:pointer;padding:4px 0">Histórico de vendas do mês</summary>
+        <div style="padding:8px 0">${histHtml}</div>
+      </details>
+      ${canV?`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn sm green" onclick="openModalVenda('${f.id}','${f.nome}')">+ Registrar venda</button>
+      </div>`:''}
+    </div>`;
+  });
+  document.getElementById('metas-body').innerHTML=html;
+};
+
+window.openModalMeta=function(){
+  if(!can('metas_def')) return;
+  const mes=parseInt(document.getElementById('sel-mes-metas').value);
+  const ano=parseInt(document.getElementById('sel-ano-metas').value);
+  document.getElementById('mm-mes').value=mes;
+  document.getElementById('mm-ano').value=ano;
+  const md=metas[mk(ano,mes)]||{loja:0,funcs:{}};
+  document.getElementById('mm-loja').value=md.loja||'';
+  document.getElementById('mm-funcs-wrap').innerHTML=funcionarias.map(f=>`
+    <label>Meta de ${f.nome} (R$)</label>
+    <input type="number" id="mm-f-${f.id}" value="${md.funcs?.[f.id]||''}" placeholder="0.00" step="0.01">`
+  ).join('');
+  document.getElementById('modal-meta').classList.add('open');
+};
+window.saveMetas=async function(){
+  if(!can('metas_def')) return;
+  const mes=parseInt(document.getElementById('mm-mes').value);
+  const ano=parseInt(document.getElementById('mm-ano').value);
+  const key=mk(ano,mes);
+  const loja=parseFloat(document.getElementById('mm-loja').value)||0;
+  const funcs={};
+  funcionarias.forEach(f=>{funcs[f.id]=parseFloat(document.getElementById(`mm-f-${f.id}`)?.value)||0;});
+  metas[key]={loja,funcs};
+  try{await setDoc(doc(db,'metas',key),{loja,funcs});setSS(true);toast('Metas salvas!');}
+  catch(e){setSS(false);toast('Erro.',false);}
+  closeModal('modal-meta');
+  renderMetas();
+};
+
+window.openModalVenda=function(fid,nome){
+  // funcionária só registra a própria
+  if(currentRole==='funcionaria'&&fid!==currentFuncId){toast('Você só pode registrar suas próprias vendas.',false);return;}
+  vendaFuncId=fid;
+  document.getElementById('modal-venda-title').textContent=`Registrar venda — ${nome}`;
+  const now=new Date();
+  document.getElementById('mv-data').value=`${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}`;
+  document.getElementById('mv-valor').value='';
+  document.getElementById('mv-obs').value='';
+  document.getElementById('modal-venda').classList.add('open');
+};
+window.saveVenda=async function(){
+  if(!vendaFuncId) return;
+  if(currentRole==='funcionaria'&&vendaFuncId!==currentFuncId){toast('Sem permissão.',false);return;}
+  const mes=parseInt(document.getElementById('sel-mes-metas').value);
+  const ano=parseInt(document.getElementById('sel-ano-metas').value);
+  const dataStr=document.getElementById('mv-data').value;
+  const[dd]=dataStr.split('/');
+  const dia=parseInt(dd)||hoje.getDate();
+  const valor=parseFloat(document.getElementById('mv-valor').value)||0;
+  const obs=document.getElementById('mv-obs').value;
+  if(valor<=0){toast('Informe um valor válido.',false);return;}
+  const key=vk(vendaFuncId,ano,mes,dia);
+  const prev=parseFloat(vendas[key]?.valor||0);
+  vendas[key]={valor:prev+valor,obs:obs||vendas[key]?.obs||''};
+  try{await setDoc(doc(db,'vendas',key),vendas[key]);setSS(true);toast('Venda registrada!');}
+  catch(e){setSS(false);toast('Erro.',false);}
+  closeModal('modal-venda');
+  renderMetas();
+};
+
+// ── relatório ──
+window.renderRelatorio=function(){
+  const mes=parseInt(document.getElementById('sel-mes-rel').value);
+  const ano=parseInt(document.getElementById('sel-ano-rel').value);
+  const dias=new Date(ano,mes+1,0).getDate();
+  let tH=0,tF=0,tE=0;
+  let rows='';
+  funcionarias.forEach(f=>{
+    let dT=0,hT=0,ft=0,ex=0;
+    for(let d=1;d<=dias;d++){
+      const reg=ponto[pk(f.id,ano,mes,d)];
+      if(reg&&reg.entrada){const h=horas(reg.entrada,reg.saida,reg.intervalo);if(h>0){dT++;hT+=h;if(h>8)ex+=(h-8);}}
+      else{const ds=new Date(ano,mes,d);if(ds<hoje&&ds.getDay()!==0)ft++;}
+    }
+    tH+=hT;tF+=ft;tE+=ex;
+    const p=Math.min(100,Math.round(hT/(f.horas||176)*100));
+    rows+=`<tr>
+      <td><strong style="font-weight:600">${f.nome}</strong><br><span style="font-size:11px;color:var(--text2)">${f.cargo}</span></td>
+      <td>${dT}</td><td>${hT.toFixed(1)}h</td>
+      <td>${ft>0?`<span class="badge badge-falta">${ft}</span>`:'0'}</td>
+      <td>${ex>0?`<span class="badge badge-extra">+${ex.toFixed(1)}h</span>`:'—'}</td>
+      <td><div style="font-size:11px;color:var(--text2);margin-bottom:3px">${hT.toFixed(1)}h / ${f.horas||176}h</div>
+        <div class="prog-bar"><div class="prog-fill" style="width:${p}%"></div></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:2px">${p}%</div></td>
+    </tr>`;
+  });
+  document.getElementById('rel-body').innerHTML=rows;
+  document.getElementById('rel-cards').innerHTML=`
+    <div class="metric-card"><div class="mc-label">Horas totais</div><div class="mc-val">${tH.toFixed(0)}h</div><div class="mc-sub">${MESES[mes]} ${ano}</div></div>
+    <div class="metric-card"><div class="mc-label">Funcionárias</div><div class="mc-val">${funcionarias.length}</div><div class="mc-sub">ativas</div></div>
+    <div class="metric-card"><div class="mc-label">Faltas</div><div class="mc-val">${tF}</div><div class="mc-sub">no mês</div></div>
+    <div class="metric-card"><div class="mc-label">Horas extras</div><div class="mc-val">${tE.toFixed(1)}h</div><div class="mc-sub">acumuladas</div></div>`;
+};
+
+// ── funcionárias ──
+window.renderFuncionarias=function(){
+  document.getElementById('func-grid').innerHTML=funcionarias.map(f=>`
+    <div class="func-card">
+      <div class="func-avatar">${f.cor||ini(f.nome)}</div>
+      <div class="func-info">
+        <strong>${f.nome}</strong>
+        <span>${f.cargo} · ${f.horas}h/mês</span>
+        ${roleBadge(f.role||'funcionaria')}
+      </div>
+      <div class="func-btns">
+        <div class="icon-btn" onclick="editFunc('${f.id}')">✏</div>
+        <div class="icon-btn" onclick="removeFunc('${f.id}')" style="color:#c0392b">✕</div>
+      </div>
+    </div>`).join('');
+};
+window.openModalFunc=function(){
+  editFuncId=null;
+  document.getElementById('modal-func-title').textContent='Nova funcionária';
+  ['mf-nome','mf-email','mf-cargo','mf-cor'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('mf-horas').value='176';
+  document.getElementById('mf-role').value='funcionaria';
+  document.getElementById('mf-email').disabled=false;
+  document.getElementById('modal-func').classList.add('open');
+};
+window.editFunc=function(id){
+  editFuncId=id;
+  const f=funcionarias.find(x=>x.id===id);
+  document.getElementById('modal-func-title').textContent='Editar funcionária';
+  document.getElementById('mf-nome').value=f.nome;
+  document.getElementById('mf-email').value=f.email||'';
+  document.getElementById('mf-cargo').value=f.cargo;
+  document.getElementById('mf-horas').value=f.horas;
+  document.getElementById('mf-cor').value=f.cor||'';
+  document.getElementById('mf-role').value=f.role||'funcionaria';
+  document.getElementById('mf-email').disabled=true;
+  document.getElementById('modal-func').classList.add('open');
+};
+window.saveFunc=async function(){
+  const nome=document.getElementById('mf-nome').value.trim();
+  const email=document.getElementById('mf-email').value.trim().toLowerCase();
+  const cargo=document.getElementById('mf-cargo').value.trim();
+  const horas=parseInt(document.getElementById('mf-horas').value)||176;
+  const cor=document.getElementById('mf-cor').value.trim();
+  const role=document.getElementById('mf-role').value;
+  if(!nome)return;
+  const data={nome,email,cargo,horas,cor,role};
+  if(editFuncId){
+    const idx=funcionarias.findIndex(f=>f.id===editFuncId);
+    funcionarias[idx]={...funcionarias[idx],...data};
+    try{await setDoc(doc(db,'funcionarias',editFuncId),funcionarias[idx]);setSS(true);}catch(e){setSS(false);}
+  } else {
+    const ref=doc(collection(db,'funcionarias'));
+    try{await setDoc(ref,data);setSS(true);}catch(e){setSS(false);}
+    funcionarias.push({id:ref.id,...data});
+  }
+  closeModal('modal-func');renderFuncionarias();refreshFuncSelects();toast('Funcionária salva!');
+};
+window.removeFunc=async function(id){
+  if(!confirm('Remover esta funcionária?'))return;
+  try{await deleteDoc(doc(db,'funcionarias',id));setSS(true);}catch(e){setSS(false);}
+  funcionarias=funcionarias.filter(f=>f.id!==id);
+  renderFuncionarias();refreshFuncSelects();toast('Removida.');
+};
+
+window.closeModal=function(id){document.getElementById(id).classList.remove('open');};
+document.querySelectorAll('.modal-bg').forEach(m=>{
+  m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});
+});
+// ── PDF EXPORT ────────────────────────────────────────────────────────────────
+let currentView='escala';
+const _setView=window.setView;
+window.setView=function(name,el){
+  currentView=name;
+  _setView(name,el);
+  const btn=document.getElementById('btn-export');
+  btn.style.display=(name==='config'||currentRole==='funcionaria')?'none':'';
+};
+
+window.exportPDF=function(){
+  if(currentView==='escala')    exportEscalaPDF();
+  else if(currentView==='ponto')     exportPontoPDF();
+  else if(currentView==='metas')     exportMetasPDF();
+  else if(currentView==='relatorio') exportRelatorioPDF();
+};
+
+// ── helpers PDF ──
+function pdfHeader(doc,titulo,subtitulo){
+  // fundo rosa topo
+  doc.setFillColor(212,83,126);
+  doc.rect(0,0,210,22,'F');
+  // logo circle
+  doc.setFillColor(114,36,62);
+  doc.circle(14,11,7,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(9);doc.setFont('helvetica','bold');
+  doc.text('WP',14,13.5,{align:'center'});
+  // título
+  doc.setFontSize(13);doc.setFont('helvetica','bold');
+  doc.text('WePink Santa Cruz',24,9);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');
+  doc.text(titulo,24,15);
+  // data geração
+  const agora=new Date().toLocaleString('pt-BR');
+  doc.setFontSize(7);doc.setTextColor(255,200,220);
+  doc.text('Gerado em '+agora,200,15,{align:'right'});
+  // subtítulo abaixo do header
+  doc.setTextColor(114,36,62);
+  doc.setFontSize(11);doc.setFont('helvetica','bold');
+  doc.text(subtitulo,14,30);
+  doc.setDrawColor(212,83,126);doc.setLineWidth(0.4);
+  doc.line(14,32,196,32);
+  return 38; // y inicial do conteúdo
+}
+function pdfFooter(doc){
+  const pages=doc.internal.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setFillColor(248,238,243);
+    doc.rect(0,285,210,12,'F');
+    doc.setFontSize(7);doc.setTextColor(138,96,112);doc.setFont('helvetica','normal');
+    doc.text('WePink Santa Cruz — Gestão do Quiosque',14,292);
+    doc.text(`Página ${i} de ${pages}`,196,292,{align:'right'});
+  }
+}
+function tableHeaderRow(doc,cols,y,widths){
+  doc.setFillColor(248,238,243);
+  doc.rect(14,y,182,7,'F');
+  doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(114,36,62);
+  let x=16;
+  cols.forEach((c,i)=>{doc.text(c,x,y+5);x+=widths[i];});
+  return y+7;
+}
+function tableRow(doc,cells,y,widths,alt){
+  if(alt){doc.setFillColor(253,246,249);doc.rect(14,y,182,6.5,'F');}
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(44,26,34);
+  let x=16;
+  cells.forEach((c,i)=>{
+    const str=String(c??'—').substring(0,30);
+    doc.text(str,x,y+4.5);x+=widths[i];
+  });
+  doc.setDrawColor(212,83,126);doc.setLineWidth(0.1);
+  doc.line(14,y+6.5,196,y+6.5);
+  return y+6.5;
+}
+function checkPage(doc,y,margin=270){
+  if(y>margin){doc.addPage();return 20;}
+  return y;
+}
+
+// ── ESCALA PDF ──
+function exportEscalaPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const mes=parseInt(document.getElementById('sel-mes').value);
+  const ano=parseInt(document.getElementById('sel-ano').value);
+  const MESES_N=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const DIAS_N=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const tnomes={M:'Manhã',T:'Tarde',F:'Folga',O:'H.Extra',N:'Noite'};
+  const tcores={M:[233,30,99],T:[46,125,50],F:[123,31,162],O:[230,81,0],N:[21,101,192]};
+
+  // header (landscape: 297mm wide)
+  doc.setFillColor(212,83,126);
+  doc.rect(0,0,297,22,'F');
+  doc.setFillColor(114,36,62);doc.circle(14,11,7,'F');
+  doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+  doc.text('WP',14,13.5,{align:'center'});
+  doc.setFontSize(13);doc.text('WePink Santa Cruz',24,9);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text('Escala Mensal',24,15);
+  doc.setFontSize(7);doc.setTextColor(255,200,220);
+  doc.text('Gerado em '+new Date().toLocaleString('pt-BR'),283,15,{align:'right'});
+
+  doc.setTextColor(114,36,62);doc.setFontSize(12);doc.setFont('helvetica','bold');
+  doc.text(`${MESES_N[mes]} de ${ano}`,14,30);
+  doc.setDrawColor(212,83,126);doc.setLineWidth(0.4);doc.line(14,32,283,32);
+
+  // grid do calendário
+  const first=new Date(ano,mes,1).getDay();
+  const totalDias=new Date(ano,mes+1,0).getDate();
+  const cellW=40, cellH=22, startX=14, startY=36;
+
+  // cabeçalhos dias semana
+  DIAS_N.forEach((d,i)=>{
+    doc.setFillColor(248,238,243);
+    doc.rect(startX+i*cellW,startY,cellW,8,'F');
+    doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(114,36,62);
+    doc.text(d,startX+i*cellW+cellW/2,startY+5.5,{align:'center'});
+  });
+
+  let col=first,row=0;
+  for(let d=1;d<=totalDias;d++){
+    const cx=startX+col*cellW;
+    const cy=startY+8+row*cellH;
+    const isH=d===hoje.getDate()&&mes===hoje.getMonth()&&ano===hoje.getFullYear();
+    doc.setFillColor(isH?253:255,isH?246:255,isH?249:255);
+    doc.rect(cx,cy,cellW,cellH,'F');
+    doc.setDrawColor(212,83,126);doc.setLineWidth(0.15);
+    doc.rect(cx,cy,cellW,cellH,'S');
+    doc.setFontSize(7);doc.setFont('helvetica','bold');
+    doc.setTextColor(isH?212:138,isH?83:96,isH?126:112);
+    doc.text(String(d),cx+2,cy+4);
+    // turnos
+    const key=`${ano}_${mes}_${d}`;
+    const turnos=escala[key]||[];
+    let ty=cy+7;
+    turnos.slice(0,3).forEach(t=>{
+      const cor=tcores[t.turno]||[100,100,100];
+      doc.setFillColor(...cor);
+      doc.roundedRect(cx+1,ty,cellW-2,4.5,1,1,'F');
+      doc.setFontSize(6);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+      doc.text(`${t.nome.split(' ')[0]}: ${tnomes[t.turno]||t.turno}`,cx+2,ty+3.2);
+      ty+=5;
+    });
+    col++;
+    if(col===7){col=0;row++;}
+  }
+
+  // legenda
+  const ly=startY+8+(Math.ceil((first+totalDias)/7))*cellH+6;
+  const legItems=[['M','Manhã',[233,30,99]],['T','Tarde',[46,125,50]],['F','Folga',[123,31,162]],['O','H. Extra',[230,81,0]],['N','Noite',[21,101,192]]];
+  let lx=14;
+  legItems.forEach(([,label,cor])=>{
+    doc.setFillColor(...cor);doc.roundedRect(lx,ly,3,3,0.5,0.5,'F');
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(44,26,34);
+    doc.text(label,lx+4.5,ly+2.5);lx+=22;
+  });
+
+  // footer
+  doc.setFillColor(248,238,243);doc.rect(0,199,297,12,'F');
+  doc.setFontSize(7);doc.setTextColor(138,96,112);
+  doc.text('WePink Santa Cruz — Gestão do Quiosque',14,206);
+  doc.text('Página 1 de 1',283,206,{align:'right'});
+
+  doc.save(`WePink_Escala_${MESES_N[mes]}_${ano}.pdf`);
+  toast('PDF da escala gerado!');
+}
+
+// ── PONTO PDF ──
+function exportPontoPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const fid=document.getElementById('sel-func-ponto').value;
+  const func=funcionarias.find(f=>f.id===fid);
+  const mes=parseInt(document.getElementById('sel-mes-ponto').value);
+  const ano=parseInt(document.getElementById('sel-ano-ponto').value);
+  const MESES_N=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const DIAS_N=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  const dias=new Date(ano,mes+1,0).getDate();
+
+  let y=pdfHeader(doc,'Folha de Ponto',`${func?.nome||''} — ${MESES_N[mes]} de ${ano}`);
+
+  // info funcionária
+  doc.setFillColor(253,246,249);doc.roundedRect(14,y,182,12,2,2,'F');
+  doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(114,36,62);
+  doc.text(func?.nome||'',18,y+5);
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(138,96,112);
+  doc.text(`Cargo: ${func?.cargo||''}   |   Carga: ${func?.horas||176}h/mês`,18,y+10);
+  y+=16;
+
+  // resumo
+  let totalH=0,totalD=0,totalF=0,totalEx=0;
+  const rows=[];
+  for(let d=1;d<=dias;d++){
+    const ds=new Date(ano,mes,d);
+    const dow=DIAS_N[ds.getDay()];
+    const key=`${fid}_${ano}_${mes}_${d}`;
+    const reg=ponto[key]||{};
+    const h=reg.entrada&&reg.saida?Math.max(0,((parseInt(reg.saida.split(':')[0])*60+parseInt(reg.saida.split(':')[1]))-(parseInt(reg.entrada.split(':')[0])*60+parseInt(reg.entrada.split(':')[1]))-(parseInt((reg.intervalo||'01:00').split(':')[0])*60+parseInt((reg.intervalo||'01:00').split(':')[1])))/60):0;
+    if(h>0){totalD++;totalH+=h;if(h>8)totalEx+=(h-8);}
+    else if(ds<hoje&&ds.getDay()!==0)totalF++;
+    const sit=reg.entrada?(h>8?'Extra':'OK'):(ds<hoje&&ds.getDay()!==0?'Falta':'—');
+    rows.push([`${d}/${mes+1}`,dow,reg.entrada||'—',reg.saida||'—',reg.intervalo||'—',h>0?h.toFixed(1)+'h':'—',sit,reg.obs||'']);
+  }
+
+  // cards resumo
+  const cards=[['Dias trab.',totalD],['Horas totais',totalH.toFixed(1)+'h'],['Faltas',totalF],['H. Extras',totalEx.toFixed(1)+'h']];
+  const cw=42;
+  cards.forEach((c,i)=>{
+    const cx=14+i*cw+i*2;
+    doc.setFillColor(212,83,126);doc.roundedRect(cx,y,cw,14,2,2,'F');
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(255,200,220);
+    doc.text(c[0],cx+cw/2,y+5,{align:'center'});
+    doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+    doc.text(String(c[1]),cx+cw/2,y+12,{align:'center'});
+  });
+  y+=20;
+
+  // tabela
+  const W=[14,10,18,18,18,14,14,28];
+  y=tableHeaderRow(doc,['Data','Dia','Entrada','Saída','Interv.','Horas','Sit.','Obs'],y,W);
+  rows.forEach((r,i)=>{
+    y=checkPage(doc,y);
+    // cor situação
+    const sit=r[6];
+    y=tableRow(doc,r,y,W,i%2===0);
+    // badge colorido na coluna situação
+    const bx=14+W.slice(0,6).reduce((a,b)=>a+b,0)+1;
+    if(sit==='OK'){doc.setFillColor(234,250,241);doc.setTextColor(46,125,50);}
+    else if(sit==='Falta'){doc.setFillColor(252,228,236);doc.setTextColor(198,40,40);}
+    else if(sit==='Extra'){doc.setFillColor(254,243,231);doc.setTextColor(230,81,0);}
+    else{doc.setTextColor(138,96,112);}
+  });
+
+  pdfFooter(doc);
+  doc.save(`WePink_Ponto_${func?.nome?.split(' ')[0]||'func'}_${MESES_N[mes]}_${ano}.pdf`);
+  toast('PDF do ponto gerado!');
+}
+
+// ── METAS PDF ──
+function exportMetasPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const mes=parseInt(document.getElementById('sel-mes-metas').value);
+  const ano=parseInt(document.getElementById('sel-ano-metas').value);
+  const MESES_N=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const key=`${ano}_${mes}`;
+  const md=metas[key]||{loja:0,funcs:{}};
+  const diasNoMes=new Date(ano,mes+1,0).getDate();
+
+  let y=pdfHeader(doc,'Metas',`${MESES_N[mes]} de ${ano}`);
+
+  // META DA LOJA
+  let lojaV=0;
+  funcionarias.forEach(f=>{for(let d=1;d<=diasNoMes;d++)lojaV+=parseFloat(vendas[`${f.id}_${ano}_${mes}_${d}`]?.valor||0);});
+  const pLoja=md.loja>0?Math.min(100,Math.round(lojaV/md.loja*100)):0;
+
+  doc.setFillColor(75,21,40);doc.roundedRect(14,y,182,20,3,3,'F');
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+  doc.text('Meta da Loja',18,y+7);
+  doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(255,180,210);
+  doc.text(`${fmt(lojaV)} vendidos de ${fmt(md.loja)} (${pLoja}%)`,18,y+13);
+  // barra
+  doc.setFillColor(114,36,62);doc.roundedRect(18,y+15,170,3,1,1,'F');
+  doc.setFillColor(237,147,177);doc.roundedRect(18,y+15,Math.max(2,170*pLoja/100),3,1,1,'F');
+  y+=26;
+
+  // CARDS INDIVIDUAIS
+  funcionarias.forEach((f,fi)=>{
+    y=checkPage(doc,y,265);
+    const metaF=parseFloat(md.funcs?.[f.id]||0);
+    let vendF=0;
+    for(let d=1;d<=diasNoMes;d++) vendF+=parseFloat(vendas[`${f.id}_${ano}_${mes}_${d}`]?.valor||0);
+    const p=metaF>0?Math.min(100,Math.round(vendF/metaF*100)):0;
+    const falta=Math.max(0,metaF-vendF);
+    const done=p>=100;
+
+    // card bg
+    doc.setFillColor(253,246,249);doc.roundedRect(14,y,182,32,2,2,'F');
+    doc.setDrawColor(212,83,126);doc.setLineWidth(0.3);doc.roundedRect(14,y,182,32,2,2,'S');
+
+    // avatar circle
+    doc.setFillColor(212,83,126);doc.circle(22,y+10,6,'F');
+    doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+    const av=(f.cor&&f.cor.length<=2&&!/[\u{1F300}-\u{1FFFF}]/u.test(f.cor))?f.cor:f.nome.substring(0,2).toUpperCase();
+    doc.text(av,22,y+12.5,{align:'center'});
+
+    // nome e cargo
+    doc.setFontSize(10);doc.setFont('helvetica','bold');doc.setTextColor(44,26,34);
+    doc.text(f.nome,30,y+8);
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(138,96,112);
+    doc.text(f.cargo,30,y+13);
+
+    // badge meta batida
+    if(done){
+      doc.setFillColor(234,250,241);doc.roundedRect(160,y+4,34,8,2,2,'F');
+      doc.setFontSize(7);doc.setFont('helvetica','bold');doc.setTextColor(46,125,50);
+      doc.text('✓ Meta batida!',177,y+9.5,{align:'center'});
+    }
+
+    // pct
+    doc.setFontSize(9);doc.setFont('helvetica','bold');doc.setTextColor(114,36,62);
+    doc.text(`${p}%`,190,y+8,{align:'right'});
+
+    // barra de progresso
+    doc.setFillColor(232,220,226);doc.roundedRect(30,y+16,154,4,1,1,'F');
+    doc.setFillColor(done?39:212,done?174:83,done?96:126);
+    doc.roundedRect(30,y+16,Math.max(2,154*p/100),4,1,1,'F');
+
+    // 3 métricas
+    const nums=[[`Meta`,fmt(metaF)],[`Vendido`,fmt(vendF)],[`Falta`,done?'✓ Batida!':fmt(falta)]];
+    nums.forEach(([label,val],ni)=>{
+      const nx=30+ni*52;
+      doc.setFontSize(6.5);doc.setFont('helvetica','normal');doc.setTextColor(138,96,112);
+      doc.text(label,nx,y+25);
+      doc.setFontSize(8);doc.setFont('helvetica','bold');
+      doc.setTextColor(done&&ni===2?39:44,done&&ni===2?174:26,done&&ni===2?96:34);
+      doc.text(val,nx,y+30);
+    });
+    y+=36;
+  });
+
+  pdfFooter(doc);
+  doc.save(`WePink_Metas_${MESES_N[mes]}_${ano}.pdf`);
+  toast('PDF de metas gerado!');
+}
+
+// ── RELATÓRIO PDF ──
+function exportRelatorioPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF({unit:'mm',format:'a4'});
+  const mes=parseInt(document.getElementById('sel-mes-rel').value);
+  const ano=parseInt(document.getElementById('sel-ano-rel').value);
+  const MESES_N=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const dias=new Date(ano,mes+1,0).getDate();
+
+  let y=pdfHeader(doc,'Relatório de Horas',`${MESES_N[mes]} de ${ano}`);
+
+  let tH=0,tF=0,tE=0;
+  const rows=[];
+  funcionarias.forEach(f=>{
+    let dT=0,hT=0,ft=0,ex=0;
+    for(let d=1;d<=dias;d++){
+      const reg=ponto[`${f.id}_${ano}_${mes}_${d}`];
+      if(reg&&reg.entrada){
+        const h=Math.max(0,((parseInt(reg.saida?.split(':')[0]||0)*60+parseInt(reg.saida?.split(':')[1]||0))-(parseInt(reg.entrada.split(':')[0])*60+parseInt(reg.entrada.split(':')[1]))-(parseInt((reg.intervalo||'01:00').split(':')[0])*60+parseInt((reg.intervalo||'01:00').split(':')[1])))/60);
+        if(h>0){dT++;hT+=h;if(h>8)ex+=(h-8);}
+      } else {const ds=new Date(ano,mes,d);if(ds<hoje&&ds.getDay()!==0)ft++;}
+    }
+    tH+=hT;tF+=ft;tE+=ex;
+    const p=Math.min(100,Math.round(hT/(f.horas||176)*100));
+    rows.push({nome:f.nome,cargo:f.cargo,horas:f.horas||176,dT,hT,ft,ex,p});
+  });
+
+  // cards totais
+  const cards=[['Horas totais',tH.toFixed(0)+'h'],['Funcionárias',funcionarias.length],['Faltas',tF],['H. Extras',tE.toFixed(1)+'h']];
+  cards.forEach((c,i)=>{
+    const cx=14+i*46;
+    doc.setFillColor(212,83,126);doc.roundedRect(cx,y,42,14,2,2,'F');
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(255,200,220);
+    doc.text(c[0],cx+21,y+5,{align:'center'});
+    doc.setFontSize(13);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+    doc.text(String(c[1]),cx+21,y+12,{align:'center'});
+  });
+  y+=20;
+
+  // tabela
+  const W=[40,22,22,20,22,20,36];
+  y=tableHeaderRow(doc,['Funcionária','Cargo','Dias Trab.','Horas','Faltas','H. Extra','Meta Mensal'],y,W);
+  rows.forEach((r,i)=>{
+    y=checkPage(doc,y);
+    tableRow(doc,[r.nome,r.cargo,r.dT,r.hT.toFixed(1)+'h',r.ft,r.ex>0?'+'+r.ex.toFixed(1)+'h':'—',''],y,W,i%2===0);
+    // barra de progresso na última coluna
+    const bx=14+W.slice(0,6).reduce((a,b)=>a+b,0)+1;
+    doc.setFillColor(232,220,226);doc.roundedRect(bx,y+1,34,2.5,0.5,0.5,'F');
+    doc.setFillColor(212,83,126);doc.roundedRect(bx,y+1,Math.max(1,34*r.p/100),2.5,0.5,0.5,'F');
+    doc.setFontSize(6.5);doc.setFont('helvetica','normal');doc.setTextColor(114,36,62);
+    doc.text(`${r.p}%`,bx+36,y+4);
+    y+=6.5;
+  });
+
+  pdfFooter(doc);
+  doc.save(`WePink_Relatorio_${MESES_N[mes]}_${ano}.pdf`);
+  toast('PDF do relatório gerado!');
+}
+</script>
+</body>
+</html>
